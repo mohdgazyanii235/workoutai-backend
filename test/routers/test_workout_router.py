@@ -51,9 +51,12 @@ def test_get_workouts_success():
         status="completed"
     )
     
-    # We must patch get_db in the module it is imported into, OR configure the mock_db_session we injected
-    # Configuring the injected mock_db_session is cleaner and matches the override strategy.
-    mock_db_session.query.return_value.filter.return_value.order_by.return_value.all.return_value = [mock_workout]
+    # Fix: Ensure outerjoin() returns the query object (or a configured mock) to maintain the chain
+    mock_query = mock_db_session.query.return_value
+    mock_query.outerjoin.return_value = mock_query
+    
+    # Configure the end of the chain
+    mock_query.filter.return_value.order_by.return_value.offset.return_value.limit.return_value.all.return_value = [mock_workout]
     
     response = client.get("/workouts/")
     
@@ -109,6 +112,9 @@ def test_delete_workout_success():
         status="completed"
     )
     
+    # Fix: Configure the Router's initial DB check to succeed
+    mock_db_session.query.return_value.filter.return_value.first.return_value = mock_workout
+    
     with patch("app.routers.workouts.workout_crud.delete_workout", return_value=mock_workout):
         response = client.delete("/workouts/w1")
         assert response.status_code == 200
@@ -116,6 +122,9 @@ def test_delete_workout_success():
 
 def test_delete_workout_not_found():
     """Test deletion of non-existent workout."""
+    # Configure Router's DB check to fail (return None)
+    mock_db_session.query.return_value.filter.return_value.first.return_value = None
+    
     with patch("app.routers.workouts.workout_crud.delete_workout", return_value=None):
         response = client.delete("/workouts/w1")
         assert response.status_code == 404

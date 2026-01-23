@@ -10,21 +10,43 @@ from app.database import get_db
 client = TestClient(app)
 
 # Common mock user with all fields required by User schema
-def create_mock_user(id="u1", email="test@test.com"):
-    return models.User(
-        id=id,
-        email=email,
-        is_admin=False,
-        is_onboarded=False,
-        created_at=datetime.now(timezone.utc),
+def create_mock_user(id="u1", email="test@test.com", **kwargs):
+    defaults = {
+        "id": id,
+        "email": email,
+        "first_name": "Test",
+        "last_name": "User",
+        "date_of_birth": None, # Added missing field
+        "city": "City",
+        "country": "Country",
+        "bio": "Bio",
+        "profile_photo_url": None,
+        "is_admin": False,
+        "is_onboarded": False,
+        "created_at": datetime.now(timezone.utc),
+        "profile_privacy": "private", # Added missing field
         # Initialize lists to satisfy Pydantic list types
-        weight=[],
-        fat_percentage=[],
-        deadlift_1rm=[],
-        squat_1rm=[],
-        bench_1rm=[],
-        workouts=[] 
-    )
+        "weight": [],
+        "height": 180.0,
+        "fat_percentage": [],
+        "deadlift_1rm": [],
+        "squat_1rm": [],
+        "bench_1rm": [],
+        "workouts": [],
+        "nudge_count": 0,
+        "spot_count": 0,
+        "goal_weight": None,
+        "goal_fat_percentage": None,
+        "goal_deadlift_1rm": None,
+        "goal_squat_1rm": None,
+        "goal_bench_1rm": None
+    }
+    defaults.update(kwargs)
+    user = models.User(**defaults)
+    # Attach calculated fields that aren't columns but are in schema
+    user.consistency_score = 0.0
+    user.total_workouts = 0
+    return user
 
 app.dependency_overrides[get_api_key] = lambda: "key"
 app.dependency_overrides[get_db] = lambda: MagicMock()

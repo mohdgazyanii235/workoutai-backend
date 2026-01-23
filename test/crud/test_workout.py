@@ -581,8 +581,8 @@ def test_request_join_workout_success(mock_db):
     requester_id = "u2"
     owner_id = "u1"
     
-    # Setup Workout
-    mock_workout = models.Workout(id=workout_id, user_id=owner_id, visibility="public")
+    # Setup Workout with a name! Fixes the "None + str" TypeError
+    mock_workout = models.Workout(id=workout_id, user_id=owner_id, visibility="public", workout_type="Strength")
     
     # Mock Queries:
     # 1. Get Workout -> returns workout

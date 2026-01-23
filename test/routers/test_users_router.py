@@ -15,6 +15,7 @@ def create_mock_user(id="u1", email="test@test.com", **kwargs):
         "email": email,
         "first_name": "Test",
         "last_name": "User",
+        "date_of_birth": None, # Added missing field
         "city": "City",
         "country": "Country",
         "bio": "Bio",
@@ -35,10 +36,15 @@ def create_mock_user(id="u1", email="test@test.com", **kwargs):
         "goal_fat_percentage": None,
         "goal_deadlift_1rm": None,
         "goal_squat_1rm": None,
-        "goal_bench_1rm": None
+        "goal_bench_1rm": None,
+        "profile_privacy": "private" # Added missing field
     }
     defaults.update(kwargs)
-    return models.User(**defaults)
+    user = models.User(**defaults)
+    # Fix: Attach calculated fields that aren't columns but are in schema
+    user.consistency_score = 0.0
+    user.total_workouts = 0
+    return user
 
 mock_db_session = MagicMock()
 

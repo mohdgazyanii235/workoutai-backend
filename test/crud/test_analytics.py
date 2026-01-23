@@ -43,6 +43,8 @@ def test_upsert_health_daily_update(mock_db):
 def test_calculate_momentum_streak_zero(mock_db):
     """Test streak is 0 if no recent activity."""
     # Setup queries to return empty lists
+    # Chain: query -> outerjoin -> filter -> all
+    mock_db.query.return_value.outerjoin.return_value = mock_db.query.return_value
     mock_db.query.return_value.filter.return_value.all.return_value = []
     
     streak = crud_analytics.calculate_momentum_streak(mock_db, "u1")
@@ -54,7 +56,11 @@ def test_calculate_momentum_streak_active_today(mock_db):
     # Mock health record active today
     active_health = models.HealthDaily(date=today, steps=6000) # > 5000 threshold
     
-    mock_db.query.return_value.filter.return_value.all.side_effect = [
+    # Fix: Ensure outerjoin returns the query object to maintain chain
+    mock_query = mock_db.query.return_value
+    mock_query.outerjoin.return_value = mock_query
+    
+    mock_query.filter.return_value.all.side_effect = [
         [active_health], # health query
         [] # workout query
     ]
@@ -70,7 +76,11 @@ def test_calculate_momentum_streak_yesterday(mock_db):
     # Active yesterday via Workout
     mock_workout = models.Workout(created_at=datetime.combine(yesterday, datetime.min.time()))
     
-    mock_db.query.return_value.filter.return_value.all.side_effect = [
+    # Fix: Ensure outerjoin returns the query object to maintain chain
+    mock_query = mock_db.query.return_value
+    mock_query.outerjoin.return_value = mock_query
+
+    mock_query.filter.return_value.all.side_effect = [
         [], # health query (empty)
         [mock_workout] # workout query
     ]
@@ -86,7 +96,11 @@ def test_calculate_momentum_streak_broken(mock_db):
     
     mock_health = models.HealthDaily(date=two_days_ago, steps=10000)
     
-    mock_db.query.return_value.filter.return_value.all.side_effect = [[mock_health], []]
+    # Fix: Ensure outerjoin returns the query object to maintain chain
+    mock_query = mock_db.query.return_value
+    mock_query.outerjoin.return_value = mock_query
+    
+    mock_query.filter.return_value.all.side_effect = [[mock_health], []]
     
     streak = crud_analytics.calculate_momentum_streak(mock_db, "u1")
     assert streak == 0 # Gap yesterday breaks it
@@ -100,8 +114,7 @@ def test_get_day_view_metrics(mock_db):
     # Mock Health
     mock_health = models.HealthDaily(date=target_date, steps=5000, active_calories=400)
     
-    # Mock Workouts (separate query)
-    # FIX: Populate required fields for Pydantic validation (created_at, user_id, visibility)
+    # Mock Workouts
     mock_workout = models.Workout(
         id="w1", 
         created_at=datetime.now(timezone.utc), 
@@ -117,6 +130,8 @@ def test_get_day_view_metrics(mock_db):
         if model == models.HealthDaily:
             m.filter.return_value.first.return_value = mock_health
         elif model == models.Workout:
+            # Important: Fix the chain for outerjoin -> filter -> order_by -> all
+            m.outerjoin.return_value = m 
             m.filter.return_value.order_by.return_value.all.return_value = mock_workouts
         return m
         
