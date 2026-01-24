@@ -165,10 +165,6 @@ def get_public_workout_detail(
     if workout.user_id == current_user.id:
         return workout
 
-    is_friend = social_crud.get_friendship_status(db, workout.user_id, current_user.id) == 'accepted'
-    if not is_friend:
-         raise HTTPException(status_code=403, detail="You are not buddies with the workout owner.")
-
     if workout.visibility == 'public':
         workout.notes = None
         return workout
