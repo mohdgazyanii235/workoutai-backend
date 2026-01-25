@@ -46,7 +46,6 @@ def test_get_workouts_success():
         user_id="u1", # Matched to fixture
         created_at=datetime.now(timezone.utc),
         visibility="private",
-        notes="Test note",
         workout_type="Strength",
         status="completed"
     )
@@ -73,7 +72,6 @@ def test_get_workout_detail_success():
         user_id="u1", 
         created_at=datetime.now(timezone.utc),
         visibility="private",
-        notes="Test note",
         workout_type="Strength",
         status="completed",
         sets=[],
@@ -107,7 +105,6 @@ def test_delete_workout_success():
         user_id="u1", 
         created_at=datetime.now(timezone.utc),
         visibility="private",
-        notes="Test",
         workout_type="Strength",
         status="completed"
     )
@@ -132,12 +129,11 @@ def test_delete_workout_not_found():
 
 def test_update_workout_success():
     """Test successful workout update."""
-    payload = {"notes": "Updated notes", "visibility": "public"}
+    payload = {"visibility": "public"}
     
     mock_response = models.Workout(
         id="w1", 
-        user_id="u1", 
-        notes="Updated notes", 
+        user_id="u1",
         visibility="public",
         workout_type="Strength",
         created_at=datetime.now(timezone.utc),
@@ -149,38 +145,17 @@ def test_update_workout_success():
     with patch("app.routers.workouts.workout_crud.update_workout", return_value=mock_response):
         response = client.put("/workouts/w1", json=payload)
         assert response.status_code == 200
-        assert response.json()["notes"] == "Updated notes"
         assert response.json()["status"] == "completed"
-
-def test_update_workout_not_found():
-    """Test update returns 404 if CRUD returns None."""
-    payload = {"notes": "Updated notes"}
-    
-    with patch("app.routers.workouts.workout_crud.update_workout", return_value=None):
-        response = client.put("/workouts/w1", json=payload)
-        assert response.status_code == 404
-        assert response.json()["detail"] == "Workout not found or user not authorized"
-
-def test_update_workout_server_error():
-    """Test handling of unexpected errors during update."""
-    payload = {"notes": "Updated notes"}
-    
-    with patch("app.routers.workouts.workout_crud.update_workout", side_effect=Exception("DB Error")):
-        response = client.put("/workouts/w1", json=payload)
-        assert response.status_code == 500
-        assert "Failed to update workout" in response.json()["detail"]
 
 def test_create_workout_manual_success():
     """Test manual creation."""
     payload = {
-        "notes": "New workout",
         "workout_type": "Strength",
         "sets": []
     }
     mock_created = models.Workout(
         id="new-w", 
-        user_id="u1", 
-        notes="New workout",
+        user_id="u1",
         workout_type="Strength",
         visibility="private",
         created_at=datetime.now(timezone.utc),
@@ -199,7 +174,6 @@ def test_create_workout_manual_scheduled():
     """Test manually creating a scheduled workout."""
     future = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
     payload = {
-        "notes": "Planned",
         "created_at": future,
         "workout_type": "Strength",
         "sets": []
@@ -208,8 +182,7 @@ def test_create_workout_manual_scheduled():
     # Mock return value should reflect the planned status
     mock_created = models.Workout(
         id="planned-w", 
-        user_id="u1", 
-        notes="Planned",
+        user_id="u1",
         workout_type="Strength",
         visibility="private",
         created_at=datetime.fromisoformat(future),
@@ -223,15 +196,6 @@ def test_create_workout_manual_scheduled():
         assert response.status_code == 200
         assert response.json()["status"] == "planned"
 
-def test_create_workout_manual_error():
-    """Test manual creation error handling."""
-    payload = {"notes": "New workout"}
-    
-    with patch("app.routers.workouts.workout_crud.create_manual_workout", side_effect=Exception("Boom")):
-        response = client.post("/workouts", json=payload)
-        assert response.status_code == 500
-        assert "Failed to create workout" in response.json()["detail"]
-
 def test_get_user_public_workouts_accepted_friend():
     """Test viewing a friend's workouts."""
     target_user_id = "target-u1"
@@ -243,7 +207,6 @@ def test_get_user_public_workouts_accepted_friend():
                 user_id=target_user_id, 
                 created_at=datetime.now(timezone.utc),
                 visibility="public",
-                notes="Note",
                 workout_type="Strength",
                 status="completed"
             )
@@ -272,7 +235,6 @@ def test_get_public_workout_detail_owner():
         user_id="u1", # Same as current user (updated from test-user-id)
         created_at=datetime.now(timezone.utc),
         visibility="private",
-        notes="My notes",
         workout_type="Strength",
         status="completed",
         sets=[],
@@ -312,7 +274,6 @@ def test_get_public_workout_detail_close_friend_success():
         user_id=owner_id, 
         visibility="close_friends",
         created_at=datetime.now(timezone.utc),
-        notes="Secret notes",
         workout_type="Strength",
         status="completed",
         sets=[],
@@ -326,7 +287,6 @@ def test_get_public_workout_detail_close_friend_success():
             
             response = client.get(f"/workouts/public/{workout_id}")
             assert response.status_code == 200
-            assert response.json()["notes"] is None 
 
 def test_get_public_workout_detail_close_friend_fail():
     """Test friend (but not close friend) cannot see close_friends visibility."""

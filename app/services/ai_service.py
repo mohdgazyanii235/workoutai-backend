@@ -43,7 +43,6 @@ class CardioLog(BaseModel):
 class VoiceLog(BaseModel):
     cardio: List[CardioLog] = Field(description="A list of all cardio exercises in the workout.")
     sets: List[ExerciseSet] = Field(description="A list of all the exercise sets in the workout.")
-    note: str = Field(description="The user's notes on the workout.")
     visibility: str = Field(description="The visibilty should be 'private' by default but 'public' if the users says it.")
     workout_type: str = Field(description="This is the type of workout the user did.")
     updated_weight: float | None = Field(description="This is filled up if the user updated their weight.")
@@ -88,7 +87,6 @@ def structured_log_text(text: str) -> workout_schemas.VoiceLog: # Return the sch
                 "sets": 3
             }}
         ],
-        "note": "You had a great workout!",
         "workout_type": "Chest",
         "updated_weight": null,
         "updated_weight_unit": "",
@@ -144,7 +142,6 @@ def structured_log_text(text: str) -> workout_schemas.VoiceLog: # Return the sch
                 "sets": 3
             }} 
         ],
-        "note": "Great pyramid sets on the dumbbell press after your run!",
         "workout_type": "Chest",
         "updated_weight": null,
         "updated_weight_unit": "",
@@ -174,7 +171,6 @@ def structured_log_text(text: str) -> workout_schemas.VoiceLog: # Return the sch
                 "sets": 3
             }}
         ],
-        "note": "Planned leg day.",
         "workout_type": "Legs",
         "updated_weight": null,
         "updated_weight_unit": "",
@@ -196,9 +192,8 @@ def structured_log_text(text: str) -> workout_schemas.VoiceLog: # Return the sch
     -   If the user does a body weight exercise, parse the weight to be 0 and unit to be 'kg'.
     -   If the user ever fails to specify the unit for weight, always default the 'weight_unit' value to 'kg'.
     -   "comment" field is for you to write a single, motivating sentence as a response to the users log.
-    -   "note" field is for you to write a simple workout summary with motivating text and a simple summary of the workout.
     -   Remember, if a user has logged a workout, or a cardio session, the workout_type field is mandatory this should be the name of the workout, like chest, cardio, running etc.
-    -   If the user only updates a metric (like weight), leave `cardio`, `sets`, `note`, and `workout_type` as empty lists or strings.
+    -   If the user only updates a metric (like weight), leave `cardio`, `sets`, and `workout_type` as empty lists or strings.
     -   **Pace Units:** If the user specifies "per mile", set `pace_unit` to "Min/Mile". If "per km" or "per kilometer", set to "Min/KM". Only default to "Min/KM" if the user mentions pace but NOT the unit.
     -   **Scheduling:** If the user uses words like "schedule", "plan", "for tomorrow", "for next monday", "on Jan 12th", extract the target date into `scheduled_date` (YYYY-MM-DD). If it is a past workout or "today", leave `scheduled_date` as null.
     

@@ -48,10 +48,8 @@ def update_workout(
     if not db_workout:
         return None # Workout not found or doesn't belong to the user
 
-    # 1. Update Workout fields (notes, workout_type, status) if provided
+    # 1. Update Workout fields (workout_type, status) if provided
     update_data = workout_update.model_dump(exclude_unset=True) # Get only fields present in the request
-    if "notes" in update_data:
-        db_workout.notes = update_data["notes"] # Handles null correctly
     if "workout_type" in update_data:
         db_workout.workout_type = update_data["workout_type"]
     if "status" in update_data:
@@ -219,7 +217,6 @@ def create_workout_from_log(db: Session, log: workout_schemas.VoiceLog, user_id:
     db_workout = models.Workout(
         id=str(uuid.uuid4()),
         user_id=user_id,
-        notes=log.note,
         workout_type=log.workout_type,
         created_at=created_at,
         visibility=log.visibility,
@@ -307,15 +304,7 @@ def create_workout_from_log(db: Session, log: workout_schemas.VoiceLog, user_id:
 def append_to_existing_workout(db: Session, workout: models.Workout, log: workout_schemas.VoiceLog) -> models.Workout:
     """
     Appends new sets and cardio sessions from a log to an existing workout.
-    Also appends any new notes to the existing notes.
     """
-    # 1. Append Notes
-    if log.note:
-        if workout.notes:
-            workout.notes += f"\n\n[Update]: {log.note}"
-        else:
-            workout.notes = log.note
-    
     # 2. Append Sets
     if log.sets:
         for ai_set in log.sets:
@@ -504,7 +493,6 @@ def create_manual_workout(db: Session, workout_data: workout_schemas.WorkoutUpda
     db_workout = models.Workout(
         id=str(uuid.uuid4()),
         user_id=user_id,
-        notes=workout_data.notes,
         workout_type=workout_data.workout_type,
         created_at=creation_time,
         status=status

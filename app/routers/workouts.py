@@ -166,13 +166,11 @@ def get_public_workout_detail(
         return workout
 
     if workout.visibility == 'public':
-        workout.notes = None
         return workout
         
     elif workout.visibility == 'close_friends':
         is_close = social_crud.check_is_close_friend(db, owner_id=workout.user_id, friend_id=current_user.id)
         if is_close:
-            workout.notes = None
             return workout
         else:
              raise HTTPException(status_code=403, detail="This workout is restricted to Close Friends.")

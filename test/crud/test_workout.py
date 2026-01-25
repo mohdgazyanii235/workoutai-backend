@@ -13,7 +13,6 @@ from typing import List, Optional
 
 def generate_workout_create_schema():
     return workout_schemas.WorkoutUpdate(
-        notes="Test workout",
         workout_type="Strength",
         sets=[
             workout_schemas.ExerciseSetUpdate(
@@ -83,7 +82,6 @@ def test_create_manual_workout_success(mock_db):
     
     assert isinstance(db_workout, models.Workout)
     assert db_workout.user_id == user_id
-    assert db_workout.notes == "Test workout"
     assert db_workout.status == "completed" # Default should be completed if time is now
     
     # Inspect the second call to add() to check the set
@@ -106,7 +104,6 @@ def test_create_manual_workout_scheduled(mock_db):
     future_time = datetime.datetime.now(timezone.utc) + timedelta(days=2)
     
     workout_data = workout_schemas.WorkoutUpdate(
-        notes="Planned workout",
         created_at=future_time
     )
     
@@ -352,7 +349,6 @@ def test_manage_voice_log_consolidation_success(mock_db):
         id=existing_workout_id, 
         user_id=user_id, 
         created_at=ten_minutes_ago,
-        notes="Old note",
         status="completed"
     )
     
@@ -386,10 +382,6 @@ def test_manage_voice_log_consolidation_success(mock_db):
         # Assert
         # Should NOT create a new workout
         mock_create_new.assert_not_called()
-        
-        # Should append notes
-        assert "Old note" in recent_workout.notes
-        assert "[Update]: New note" in recent_workout.notes
         
         # Should add new exercise set to DB
         added_sets = [
@@ -537,10 +529,9 @@ def test_manage_voice_log_consolidation_no_previous_workout(mock_db):
 def test_append_to_existing_workout_logic(mock_db):
     """
     Unit test for the helper function `append_to_existing_workout`.
-    Verifies merging of notes and adding of cardio sessions.
     """
     # Arrange
-    workout = models.Workout(id="w-1", notes="Original")
+    workout = models.Workout(id="w-1")
     log = MockStructuredLog(
         text="run", 
         note="Supplementary", 
@@ -559,10 +550,6 @@ def test_append_to_existing_workout_logic(mock_db):
     
     # Act
     crud_workout.append_to_existing_workout(mock_db, workout, log)
-    
-    # Assert
-    # Check notes merged
-    assert workout.notes == "Original\n\n[Update]: Supplementary"
     
     # Check cardio session added
     added_objs = [call[0][0] for call in mock_db.add.call_args_list]

@@ -49,7 +49,6 @@ class JoinRequestAction(BaseModel):
 
 class WorkoutBase(BaseModel):
     id: str
-    notes: Optional[str] = None
     workout_type: Optional[str] = None
     created_at: datetime
     visibility: str = "private"
@@ -89,7 +88,6 @@ class CardioSessionUpdate(BaseModel):
     laps: Optional[int] = None
 
 class WorkoutUpdate(BaseModel):
-    notes: Optional[str] = None
     workout_type: Optional[str] = None
     visibility: Optional[str] = None
     sets: Optional[List[ExerciseSetUpdate]] = None
