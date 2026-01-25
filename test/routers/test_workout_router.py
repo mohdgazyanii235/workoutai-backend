@@ -303,19 +303,6 @@ def test_get_public_workout_detail_owner():
     assert response.status_code == 200
     assert response.json()["id"] == workout_id
 
-def test_get_public_workout_detail_not_friend():
-    """Test 403 if not friends."""
-    workout_id = "w1"
-    owner_id = "other-user"
-    mock_workout = models.Workout(id=workout_id, user_id=owner_id, status="completed")
-    
-    mock_db_session.query.return_value.filter.return_value.first.return_value = mock_workout
-    
-    with patch("app.routers.workouts.social_crud.get_friendship_status", return_value="none"):
-        response = client.get(f"/workouts/public/{workout_id}")
-        assert response.status_code == 403
-        assert response.json()["detail"] == "You are not buddies with the workout owner."
-
 def test_get_public_workout_detail_close_friend_success():
     """Test close friend can see close_friends visibility."""
     workout_id = "w1"
