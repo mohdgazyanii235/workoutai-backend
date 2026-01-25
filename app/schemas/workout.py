@@ -9,7 +9,7 @@ class WorkoutLogCreate(BaseModel):
 class VoiceLog(BaseModel):
     text: str
     created_at: Optional[datetime] = None
-    scheduled_date: Optional[date] = None # Added for future workouts
+    scheduled_date: Optional[date] = None 
 
 class ExerciseSet(BaseModel):
     id: str
@@ -34,7 +34,6 @@ class CardioSession(BaseModel):
     
     model_config = ConfigDict(from_attributes=True)
 
-# --- NEW: Member Schema ---
 class WorkoutMemberPublic(BaseModel):
     user_id: str
     status: str
@@ -43,9 +42,7 @@ class WorkoutMemberPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class JoinRequestAction(BaseModel):
-    action: str # "accept" or "reject"
-
-# ---------------------------
+    action: str 
 
 class WorkoutBase(BaseModel):
     id: str
@@ -55,8 +52,13 @@ class WorkoutBase(BaseModel):
     status: str = "completed"
     model_config = ConfigDict(from_attributes=True)
 
+# --- FIXED: Include sets and cardio in the Workout schema ---
+# This ensures the dashboard receives the nested data needed for the summary card.
 class Workout(WorkoutBase):
     user_id: str
+    sets: list[ExerciseSet] = []            
+    cardio_sessions: list[CardioSession] = []
+    members: list[WorkoutMemberPublic] = []
 
 class WorkoutDetail(WorkoutBase):
     user_id: str
@@ -92,8 +94,8 @@ class WorkoutUpdate(BaseModel):
     visibility: Optional[str] = None
     sets: Optional[List[ExerciseSetUpdate]] = None
     cardio_sessions: Optional[List[CardioSessionUpdate]] = None
-    created_at: Optional[datetime] = None # Added for manual scheduling
-    status: Optional[str] = None # Added status field
+    created_at: Optional[datetime] = None 
+    status: Optional[str] = None 
 
 class AILogResponse(BaseModel):
     comment: str
