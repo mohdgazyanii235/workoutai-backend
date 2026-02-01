@@ -8,6 +8,10 @@ from app.security.security import get_api_key
 from app.schemas import analytics as analytics_schemas
 from app.schemas import user as user_schemas
 from app.crud import analytics as analytics_crud
+from app.schemas.analytics import ExerciseWeightHistoryResponse, ExerciseWeightEntry
+from app.crud.analytics import get_weight_history_for_exercise
+from app.database import get_db
+from app.models import User
 
 router = APIRouter(
     prefix="/analytics",
@@ -72,3 +76,26 @@ def get_activity_history(
     """
     dates = analytics_crud.get_all_workout_dates(db, current_user.id)
     return {"workout_dates": dates}
+
+@router.get("/exercise/{exercise_name}/weight-history", response_model=ExerciseWeightHistoryResponse)
+async def get_exercise_weight_history(
+    exercise_name: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Returns historical weight entries for a specific exercise.
+    
+    Args:
+        exercise_name: Name of the exercise (e.g., "Bench Press")
+    
+    Returns:
+        ExerciseWeightHistoryResponse with all weight entries chronologically ordered
+    """
+    entries = get_weight_history_for_exercise(db, current_user.id, exercise_name)
+    
+    return ExerciseWeightHistoryResponse(
+        exercise_name=exercise_name,
+        entries=[ExerciseWeightEntry(**entry) for entry in entries],
+        total_entries=len(entries)
+    )

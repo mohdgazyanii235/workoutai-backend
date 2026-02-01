@@ -53,3 +53,18 @@ class DayViewMetrics(BaseModel):
 class ActivityHistoryResponse(BaseModel):
     # A simple list of YYYY-MM-DD strings where workouts occurred
     workout_dates: List[date]
+
+class ExerciseWeightEntry(BaseModel):
+    """Single weight entry for an exercise"""
+    date: str  # ISO format date string
+    weight: float
+    reps: int
+    weight_unit: str  # 'kg', 'lbs', etc.
+    set_number: int
+    workout_id: str
+
+class ExerciseWeightHistoryResponse(BaseModel):
+    """Response containing exercise name and all historical weight entries"""
+    exercise_name: str
+    entries: List[ExerciseWeightEntry]
+    total_entries: int

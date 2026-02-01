@@ -308,3 +308,44 @@ def get_all_workout_dates(db: Session, user_id: str) -> list[date]:
     
     # Flatten the list of tuples [(date,), (date,)] -> [date, date]
     return [r[0] for r in results]
+
+def get_weight_history_for_exercise(db: Session, user_id: str, exercise_name: str) -> list[dict]:
+    """
+    Retrieves all historical weight entries for a specific exercise from a user's workouts.
+    
+    Returns a list of dictionaries with: date, weight, reps, weight_unit, set_number, workout_id
+    Sorted by date (oldest first) to show progression over time.
+    """
+    from app.models import ExerciseSet, Workout
+    
+    # Query all ExerciseSets for this user with matching exercise name
+    records = db.query(
+        ExerciseSet.id,
+        ExerciseSet.weight,
+        ExerciseSet.reps,
+        ExerciseSet.weight_unit,
+        ExerciseSet.set_number,
+        ExerciseSet.workout_id,
+        Workout.created_at
+    ).join(
+        Workout, ExerciseSet.workout_id == Workout.id
+    ).filter(
+        Workout.user_id == user_id,
+        func.lower(ExerciseSet.exercise_name) == func.lower(exercise_name)
+    ).order_by(
+        Workout.created_at.asc()  # Oldest first
+    ).all()
+    
+    # Format results
+    result = []
+    for record in records:
+        result.append({
+            'date': record.created_at.isoformat(),
+            'weight': record.weight,
+            'reps': record.reps,
+            'weight_unit': record.weight_unit,
+            'set_number': record.set_number,
+            'workout_id': str(record.workout_id)
+        })
+    
+    return result
