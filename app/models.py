@@ -89,9 +89,6 @@ class User(Base):
     
     # --- NEW: Social & Location Fields ---
     profile_privacy = Column(String, default="private", nullable=False) # 'public' or 'private'
-    latitude = Column(Float, nullable=True)
-    longitude = Column(Float, nullable=True)
-    last_location_update = Column(DateTime, nullable=True)
     # -------------------------------------
 
     workouts = relationship("Workout", back_populates="user")
